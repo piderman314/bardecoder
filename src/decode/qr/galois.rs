@@ -46,6 +46,9 @@ impl Div<GF8> for GF8 {
 
     #[allow(clippy::suspicious_arithmetic_impl)]
     fn div(self, other: GF8) -> GF8 {
+        if self.0 == 0 {
+            return GF8(0);
+        }
         let log_self = LOG8[self.0 as usize];
         let log_other = LOG8[other.0 as usize];
         let mut diff = i16::from(log_self) - i16::from(log_other);
@@ -98,6 +101,9 @@ impl Div<GF4> for GF4 {
 
     #[allow(clippy::suspicious_arithmetic_impl)]
     fn div(self, other: GF4) -> GF4 {
+        if self.0 == 0 {
+            return GF4(0);
+        }
         let log_self = LOG4[self.0 as usize];
         let log_other = LOG4[other.0 as usize];
         let mut diff = i16::from(log_self) - i16::from(log_other);
@@ -175,6 +181,9 @@ mod test {
         assert_eq!(GF8(40) / GF8(40), GF8(1));
         assert_eq!(GF8(40) / GF8(1), GF8(40));
 
+        // zero numerator
+        assert_eq!(GF8(0) / GF8(40), GF8(0));
+
         // inverse mul
         assert_eq!(GF8(67) / GF8(193), GF8(40));
         assert_eq!(GF8(67) / GF8(40), GF8(193));
@@ -236,6 +245,9 @@ mod test {
         // unit
         assert_eq!(GF4(4) / GF4(4), GF4(1));
         assert_eq!(GF4(4) / GF4(1), GF4(4));
+
+        // zero numerator
+        assert_eq!(GF4(0) / GF4(4), GF4(0));
 
         // inverse mul
         assert_eq!(GF4(9) / GF4(7), GF4(3));

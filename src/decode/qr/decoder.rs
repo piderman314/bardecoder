@@ -27,8 +27,30 @@ impl Decode<QRData, String, QRError> for QRDecoder {
     fn decode(&self, data: Result<QRData, QRError>) -> Result<String, QRError> {
         let qr_data = data?;
 
-        let format = super::format::format(&qr_data)?;
-        let blocks = super::blocks::blocks(&qr_data, &format.0, &format.1)?;
+        match decode_plain(&qr_data) {
+            Ok(result) => Ok(result),
+            // Mirrored QR Codes are valid, retry with the transposed data
+            Err(e) => decode_plain(&transpose(&qr_data)).map_err(|_| e),
+        }
+    }
+}
+
+fn transpose(qr_data: &QRData) -> QRData {
+    let side = qr_data.side as usize;
+    let mut data = vec![0; qr_data.data.len()];
+    for y in 0..side {
+        for x in 0..side {
+            data[x * side + y] = qr_data.data[y * side + x];
+        }
+    }
+
+    QRData::new(data, qr_data.version)
+}
+
+fn decode_plain(qr_data: &QRData) -> Result<String, QRError> {
+    {
+        let format = super::format::format(qr_data)?;
+        let blocks = super::blocks::blocks(qr_data, &format.0, &format.1)?;
         let block_info = super::block_info(qr_data.version, &format.0)?;
 
         let mut all_blocks = vec![];
@@ -64,8 +86,18 @@ impl Decode<QRData, (String, QRInfo), QRError> for QRDecoderWithInfo {
     fn decode(&self, data: Result<QRData, QRError>) -> Result<(String, QRInfo), QRError> {
         let qr_data = data?;
 
-        let format = super::format::format(&qr_data)?;
-        let blocks = super::blocks::blocks(&qr_data, &format.0, &format.1)?;
+        match decode_plain_with_info(&qr_data) {
+            Ok(result) => Ok(result),
+            // Mirrored QR Codes are valid, retry with the transposed data
+            Err(e) => decode_plain_with_info(&transpose(&qr_data)).map_err(|_| e),
+        }
+    }
+}
+
+fn decode_plain_with_info(qr_data: &QRData) -> Result<(String, QRInfo), QRError> {
+    {
+        let format = super::format::format(qr_data)?;
+        let blocks = super::blocks::blocks(qr_data, &format.0, &format.1)?;
         let block_info = super::block_info(qr_data.version, &format.0)?;
 
         let mut all_blocks = vec![];
